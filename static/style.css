@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
+body { font-family: 'Poppins', sans-serif; background-color: #11111d; color: #e0e0e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+.container { background: rgba(17, 17, 29, 0.95); border: 1px solid rgba(218, 165, 32, 0.4); padding: 30px; border-radius: 15px; text-align: center; width: 95%; max-width: 750px; display: flex; flex-direction: column; align-items: center; }
+.college-logo { width: 100px; height: auto; margin-bottom: 15px; }
+.settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin: 20px 0; }
+.field-setting { background: #222; padding: 10px; border-radius: 8px; border: 1px solid #444; }
+.field-setting label { font-size: 0.7rem; color: #DAA520; display: block; margin-bottom: 5px; }
+.input-row { display: flex; gap: 5px; }
+input[type="color"] { height: 35px; width: 40px; border: none; padding: 2px; cursor: pointer; }
+select, input[type="number"] { width: 100%; padding: 8px; background: #333; border: 1px solid #555; color: #fff; border-radius: 5px; font-size: 0.8rem; }
+button { width: 100%; padding: 12px; background: #DAA520; color: #111; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; }

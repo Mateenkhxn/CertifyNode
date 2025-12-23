@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IT Certificate Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        .marker-point { position: absolute; width: 14px; height: 14px; background: gold; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+        .marker-label { position: absolute; font-size: 11px; background: #000; color: gold; padding: 2px 5px; border-radius: 3px; transform: translate(10px, -10px); font-weight: bold; }
+        #preview-box, #canvas { cursor: crosshair; }
+        #preview-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; justify-content:center; align-items:center; }
+        #preview-modal img { max-width:90%; max-height:90%; border:2px solid gold; }
+    </style>
+</head>
+<body>
+    <div id="preview-modal"><img id="preview-img"><button onclick="document.getElementById('preview-modal').style.display='none'" style="position:absolute; top:20px; right:20px;">Close</button></div>
+    
+    <div class="container">
+        <h2>3-Step Setup</h2>
+        <p id="instruction">1. Upload Certificate PDF</p>
+        <form action="/upload" method="post" enctype="multipart/form-data" id="gen-form">
+            <input type="file" id="pdf-template" name="pdf-template" accept=".pdf" required>
+            <div id="preview-box" style="position:relative; display:inline-block; margin:20px 0;"><canvas id="canvas"></canvas></div>
+            
+            <label>2. Upload 3-Column Excel (Cert No, Name/Desig, Details)</label>
+            <input type="file" name="excel-names" accept=".xlsx" required>
+            
+            <div class="settings-grid">
+                {% for key, label in [('cert', 'Cert No'), ('name', 'Name'), ('details', 'Details')] %}
+                <div class="field-setting">
+                    <label>{{ label }} Font/Size/Color</label>
+                    <select name="font-{{ key }}">{% for f in fonts %}<option value="{{f}}">{{f}}</option>{% endfor %}</select>
+                    <div class="input-row">
+                        <input type="number" name="size-{{ key }}" value="40">
+                        <input type="color" name="color-{{ key }}" value="#000000">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <input type="hidden" id="cert_no-x" name="cert_no-x"><input type="hidden" id="cert_no-y" name="cert_no-y">
+            <input type="hidden" id="name_desig-x" name="name_desig-x"><input type="hidden" id="name_desig-y" name="name_desig-y">
+            <input type="hidden" id="details-x" name="details-x"><input type="hidden" id="details-y" name="details-y">
+
+            <div style="display:flex; gap:10px; width:100%;">
+                <button type="button" id="see-preview-btn" disabled>👁 See Preview</button>
+                <button type="submit" id="btn" disabled>🚀 Generate All</button>
+            </div>
+            <button type="button" onclick="location.reload()" style="background:#444; margin-top:10px;">🔄 Reset Points</button>
+        </form>
+    </div>
+
+    <script>
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const fields = ['cert_no', 'name_desig', 'details'];
+        const labels = ['CERTIFICATE NO', 'NAME & DESIGNATION', 'DEPT, COLLEGE, STATE'];
+        let step = 0;
+        const input = document.getElementById('pdf-template');
+        const canvas = document.getElementById('canvas');
+        const box = document.getElementById('preview-box');
+
+        input.onchange = async (e) => {
+            const pdf = await pdfjsLib.getDocument(new Uint8Array(await e.target.files[0].arrayBuffer())).promise;
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 0.8 });
+            canvas.height = viewport.height; canvas.width = viewport.width;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            document.getElementById('instruction').textContent = `Click for: ${labels[0]}`;
+        };
+
+        box.onclick = (e) => {
+            if (step >= 3) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
+            document.getElementById(`${fields[step]}-x`).value = x;
+            document.getElementById(`${fields[step]}-y`).value = y;
+            const dot = document.createElement('div'); dot.className = 'marker-point';
+            dot.style.left = `${e.clientX - rect.left}px`; dot.style.top = `${e.clientY - rect.top}px`;
+            dot.innerHTML = `<div class="marker-label">${labels[step]}</div>`;
+            box.appendChild(dot);
+            step++;
+            if (step < 3) document.getElementById('instruction').textContent = `Click for: ${labels[step]}`;
+            else { document.getElementById('btn').disabled = false; document.getElementById('see-preview-btn').disabled = false; }
+        };
+
+        document.getElementById('see-preview-btn').onclick = async () => {
+            const res = await fetch('/preview', { method: 'POST', body: new FormData(document.getElementById('gen-form')) });
+            document.getElementById('preview-img').src = URL.createObjectURL(await res.blob());
+            document.getElementById('preview-modal').style.display = 'flex';
+        };
+    </script>
+</body>
+</html>
